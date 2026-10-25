@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Data and artifacts
+gesture_assistant/data/raw_hagrid/*
+!gesture_assistant/data/raw_hagrid/.gitkeep
+gesture_assistant/data/custom_samples/*
+!gesture_assistant/data/custom_samples/.gitkeep
+gesture_assistant/data/processed/*.csv
+gesture_assistant/data/processed/*.npy
+gesture_assistant/data/processed/*.json
+gesture_assistant/models/*.pkl
+gesture_assistant/models/*.pt
+gesture_assistant/models/*.json
+gesture_assistant/models/*.task
+gesture_assistant/reports/
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+gesture_assistant/data/downloads/
