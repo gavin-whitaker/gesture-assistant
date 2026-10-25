@@ -86,7 +86,7 @@ ACTION_MAP: dict[str, str] = {
     "like": "volume_up",
     "dislike": "volume_down",
     "peace": "app_switch",
-    "ok": "custom_hotkey",
+    "ok": "quit",
 }
 ACTION_DESCRIPTIONS: dict[str, str] = {
     "play_pause": "Toggle Play/Pause Media",
@@ -95,7 +95,12 @@ ACTION_DESCRIPTIONS: dict[str, str] = {
     "volume_down": "Volume Down",
     "app_switch": "Next Track / App Switch",
     "custom_hotkey": "Custom Hotkey / Notification",
+    "quit": "Close the camera",
 }
+
+# Holding this gesture for EXIT_HOLD_SECONDS closes the live app.
+EXIT_GESTURE = "ok"
+EXIT_HOLD_SECONDS = 1.0
 
 # ---------------------------------------------------------------------------
 # Real-time / debouncing
@@ -105,7 +110,9 @@ CONSISTENCY_THRESHOLD = 5
 COOLDOWN_SECONDS = 1.0
 MIN_CONFIDENCE = 0.6
 TARGET_FPS = 30
-CAMERA_INDEX = 0
+# With an iPhone nearby, Continuity Camera takes index 0 and the built-in
+# camera is 1; the live app falls back to other indices if this one fails.
+CAMERA_INDEX = 1
 
 # ---------------------------------------------------------------------------
 # Training

@@ -65,6 +65,7 @@ class DesktopActions:
             "volume_down": lambda: self._press("volumedown"),
             "app_switch": lambda: self._hotkey("command" if IS_MAC else "alt", "tab"),
             "custom_hotkey": self._custom,
+            "quit": lambda: None,  # handled by the live app loop
         }
 
     def _press(self, key: str) -> None:

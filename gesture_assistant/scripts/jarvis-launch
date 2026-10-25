@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Open the gesture assistant in a new iTerm window (for a global keyboard
+# shortcut). Running inside iTerm reuses iTerm's Camera and Accessibility
+# permissions; the window closes when the assistant exits.
+set -euo pipefail
+
+if pgrep -f "src.live_app" >/dev/null; then
+    exit 0
+fi
+
+JARVIS="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)/jarvis"
+
+osascript <<EOF
+tell application "iTerm"
+    activate
+    create window with default profile command "$JARVIS"
+end tell
+EOF

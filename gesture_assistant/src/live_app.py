@@ -22,7 +22,7 @@ import numpy as np
 
 from src import config
 from src.dataset_extractor import create_hands, detect_hand
-from src.debouncer import TemporalDebouncer
+from src.debouncer import HoldDetector, TemporalDebouncer
 from src.desktop_actions import DesktopActions
 from src.feature_engineering import extract_features_from_points
 from src.models import MODEL_NAMES, load_model
@@ -62,7 +62,8 @@ def landmark_bbox(landmarks, width: int, height: int, pad: int = 20) -> tuple[in
 
 def draw_overlay(frame, detection, label: Optional[str], confidence: float,
                  stable: Optional[str], fps: float, model_name: str,
-                 last_action: Optional[str], dry_run: bool) -> None:
+                 last_action: Optional[str], dry_run: bool,
+                 exit_progress: float = 0.0) -> None:
     h, w = frame.shape[:2]
     if detection is not None:
         mp.solutions.drawing_utils.draw_landmarks(
@@ -81,23 +82,40 @@ def draw_overlay(frame, detection, label: Optional[str], confidence: float,
     draw_text(frame, f"Stable: {stable or '-'}", (10, 90), YELLOW, scale=0.6)
     if last_action:
         draw_text(frame, f"Action: {last_action}", (10, h - 20), YELLOW)
-    draw_text(frame, "q: quit", (w - 110, 30), GRAY, scale=0.6)
+    draw_text(frame, f"q or hold {config.EXIT_GESTURE}: quit", (w - 260, 30), GRAY, scale=0.6)
+    if exit_progress > 0:
+        x0, y0, bar_w = w // 2 - 150, h // 2, 300
+        draw_text(frame, "Closing...", (x0, y0 - 15), YELLOW, scale=0.9)
+        cv2.rectangle(frame, (x0, y0), (x0 + bar_w, y0 + 20), WHITE, 2)
+        cv2.rectangle(frame, (x0, y0), (x0 + int(bar_w * exit_progress), y0 + 20), YELLOW, -1)
+
+
+def open_camera(preferred: int, max_index: int = 3) -> cv2.VideoCapture:
+    """Open the preferred camera, falling back to any other working index."""
+    for index in [preferred] + [i for i in range(max_index) if i != preferred]:
+        cap = cv2.VideoCapture(index)
+        if cap.isOpened() and cap.read()[0]:
+            if index != preferred:
+                print(f"Camera {preferred} unavailable; using camera {index}.")
+            return cap
+        cap.release()
+    raise RuntimeError("Could not open any camera. On macOS, grant camera "
+                       "access to your terminal in System Settings.")
 
 
 def run(model_name: str, camera: int, dry_run: bool, min_confidence: float) -> None:
     predictor = GesturePredictor(model_name)
     debouncer = TemporalDebouncer(repeat_labels=REPEATABLE_GESTURES)
+    exit_hold = HoldDetector()
     actions = DesktopActions(dry_run=dry_run)
 
-    cap = cv2.VideoCapture(camera)
-    if not cap.isOpened():
-        raise RuntimeError(f"Could not open camera {camera}. On macOS, grant camera "
-                           "access to your terminal in System Settings.")
+    cap = open_camera(camera)
     cap.set(cv2.CAP_PROP_FPS, config.TARGET_FPS)
 
     fps, prev_time = 0.0, time.perf_counter()
     last_action, last_action_time = None, 0.0
     window = "Gesture Assistant"
+    first_frame = True
     try:
         with create_hands(static=False) as hands:
             while True:
@@ -115,7 +133,11 @@ def run(model_name: str, camera: int, dry_run: bool, min_confidence: float) -> N
                         label = None
 
                 fired = debouncer.update(label)
-                if fired:
+                exit_progress = exit_hold.update(debouncer.stable_label)
+                if exit_progress >= 1.0:
+                    print("Exit gesture held; closing.")
+                    break
+                if fired and fired != config.EXIT_GESTURE:
                     last_action = actions.execute(fired)
                     last_action_time = time.perf_counter()
                 if last_action and time.perf_counter() - last_action_time > 2.0:
@@ -127,8 +149,11 @@ def run(model_name: str, camera: int, dry_run: bool, min_confidence: float) -> N
                 fps = 0.9 * fps + 0.1 * (1.0 / dt) if dt > 0 else fps
 
                 draw_overlay(frame, detection, label, confidence, debouncer.stable_label,
-                             fps, model_name, last_action, dry_run)
+                             fps, model_name, last_action, dry_run, exit_progress)
                 cv2.imshow(window, frame)
+                if first_frame:
+                    cv2.setWindowProperty(window, cv2.WND_PROP_TOPMOST, 1)
+                    first_frame = False
                 if cv2.waitKey(1) & 0xFF in (ord("q"), 27):
                     break
     finally:

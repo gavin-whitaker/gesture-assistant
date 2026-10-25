@@ -14,7 +14,7 @@ actions via **PyAutoGUI**.
 | `like` | Thumbs up | Volume up (repeats while held) |
 | `dislike` | Thumbs down | Volume down (repeats while held) |
 | `peace` | V-sign | App switch (Cmd+Tab on macOS, Alt+Tab elsewhere) |
-| `ok` | OK sign | Custom hotkey / desktop notification |
+| `ok` | OK sign | Hold for 1 s to close the camera |
 
 ## Project layout
 
@@ -87,6 +87,27 @@ python -m src.failure_analysis --per-class 60
 python -m src.live_app --model mlp --dry-run
 python -m src.live_app --model svm
 ```
+
+### Quick launch
+
+`scripts/jarvis` starts the live app from any directory, and extra flags pass
+through to it. `scripts/jarvis-launch` opens it in a new iTerm window, which
+reuses iTerm's Camera and Accessibility permissions. Link both into your PATH:
+
+```bash
+ln -sf "$PWD/scripts/jarvis" ~/.local/bin/jarvis
+ln -sf "$PWD/scripts/jarvis-launch" ~/.local/bin/jarvis-launch
+jarvis --dry-run
+```
+
+To start it with a global keyboard shortcut, use the Shortcuts app:
+
+1. Create a new shortcut and add a **Run Shell Script** action with the
+   script `~/.local/bin/jarvis-launch`.
+2. Open the shortcut's details and use **Add Keyboard Shortcut**, for example
+   Ctrl+Opt+Cmd+J.
+
+To close the camera, hold the OK sign for about a second, or press `q`.
 
 To use your own captures, place images in `data/custom_samples/<class>/` and run:
 
