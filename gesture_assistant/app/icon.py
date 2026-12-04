@@ -1,55 +1,45 @@
-"""App and menu bar icons drawn with QPainter (no image assets needed)."""
+"""App and menu bar icons, loaded from app/assets (see macos/import_icon.py)."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QIcon, QLinearGradient, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+
+ASSETS = Path(__file__).resolve().parent / "assets"
+LINE_COLOR = QColor("#70C8DD")
+ACTIVE_DOT = QColor("#2ECC71")
 
 
 def app_pixmap(size: int = 512) -> QPixmap:
-    """Rounded-square app icon with a raised hand."""
-    pm = QPixmap(size, size)
-    pm.fill(Qt.GlobalColor.transparent)
-    p = QPainter(pm)
-    p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    margin = size * 0.08
-    rect = QRectF(margin, margin, size - 2 * margin, size - 2 * margin)
-    grad = QLinearGradient(rect.topLeft(), rect.bottomRight())
-    grad.setColorAt(0, QColor("#5B7CFA"))
-    grad.setColorAt(1, QColor("#8E44EC"))
-    path = QPainterPath()
-    path.addRoundedRect(rect, size * 0.2, size * 0.2)
-    p.fillPath(path, grad)
-    font = QFont("Apple Color Emoji")
-    font.setPixelSize(int(size * 0.5))
-    p.setFont(font)
-    p.drawText(rect, Qt.AlignmentFlag.AlignCenter, "\u270B")
-    p.end()
-    return pm
+    return QPixmap(str(ASSETS / "icon.png")).scaled(
+        size, size, Qt.AspectRatioMode.KeepAspectRatio,
+        Qt.TransformationMode.SmoothTransformation)
 
 
 def app_icon() -> QIcon:
-    icon = QIcon()
-    for s in (16, 32, 64, 128, 256, 512):
-        icon.addPixmap(app_pixmap(s))
-    return icon
+    return QIcon(str(ASSETS / "icon.png"))
 
 
 def tray_icon(active: bool) -> QIcon:
-    """Menu bar icon: a hand, with a dot when the camera is running."""
-    size = 44
-    pm = QPixmap(size, size)
-    pm.fill(Qt.GlobalColor.transparent)
+    """Menu bar icon. Off: a template image macOS tints for light/dark menu bars.
+    On: the line art in its own color with a green dot."""
+    pm = QPixmap(str(ASSETS / "tray.png"))
+    if not active:
+        pm.setDevicePixelRatio(2.0)
+        icon = QIcon(pm)
+        icon.setIsMask(True)
+        return icon
     p = QPainter(pm)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    font = QFont("Apple Color Emoji")
-    font.setPixelSize(30)
-    p.setFont(font)
-    p.drawText(QRectF(0, 0, size, size), Qt.AlignmentFlag.AlignCenter, "\u270B")
-    if active:
-        p.setBrush(QColor("#2ECC71"))
-        p.setPen(Qt.PenStyle.NoPen)
-        p.drawEllipse(QRectF(size - 16, size - 16, 14, 14))
+    p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    p.fillRect(pm.rect(), LINE_COLOR)
+    p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+    p.setBrush(ACTIVE_DOT)
+    p.setPen(Qt.PenStyle.NoPen)
+    s = pm.width()
+    p.drawEllipse(QRectF(s - 14, s - 14, 13, 13))
     p.end()
     pm.setDevicePixelRatio(2.0)
     return QIcon(pm)

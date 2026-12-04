@@ -7,6 +7,7 @@ ROOT = Path(SPECPATH).parent
 MODEL_FILES = ["mlp.pt", "svm.pkl", "rf.pkl", "metadata.json", "base_landmarks.npz"]
 
 datas = [(str(ROOT / "models" / f), "models") for f in MODEL_FILES]
+datas += [(str(ROOT / "app" / "assets" / f), "app/assets") for f in ("icon.png", "tray.png")]
 datas += collect_data_files("mediapipe", includes=["**/*.tflite", "**/*.binarypb", "**/*.txt"])
 binaries = collect_dynamic_libs("mediapipe")
 
