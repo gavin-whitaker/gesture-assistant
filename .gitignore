@@ -19,9 +19,15 @@ gesture_assistant/models/*.pt
 gesture_assistant/models/*.json
 gesture_assistant/models/*.task
 gesture_assistant/reports/
+gesture_assistant/data/downloads/
+*.npz
+
+# App build output
+gesture_assistant/build/
+gesture_assistant/dist/
+gesture_assistant/packaging/*.icns
 
 # OS / IDE
 .DS_Store
 .idea/
 .vscode/
-gesture_assistant/data/downloads/
