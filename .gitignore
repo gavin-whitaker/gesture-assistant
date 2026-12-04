@@ -25,7 +25,7 @@ gesture_assistant/data/downloads/
 # App build output
 gesture_assistant/build/
 gesture_assistant/dist/
-gesture_assistant/packaging/*.icns
+gesture_assistant/macos/*.icns
 
 # OS / IDE
 .DS_Store

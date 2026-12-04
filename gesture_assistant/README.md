@@ -4,8 +4,14 @@ Real-time static hand-gesture recognition that drives desktop actions.
 **MediaPipe Hands** extracts 21 3D landmarks. Engineered invariant features
 feed lightweight classifiers (**SVM**, **Random Forest**, **PyTorch MLP**),
 which are benchmarked against a **rule-based heuristic** on a 6-class subset
-of **HaGRID**. Confirmed gestures are debounced over time and mapped to OS
-actions via **PyAutoGUI**.
+of **HaGRID**. Confirmed gestures are debounced over time and trigger
+user-defined macros (shortcuts, media keys, apps, window tiling, scripts).
+
+A macOS menu bar app, **Gesture Assistant.app**, wraps the assistant in a
+dashboard where every binding, macro, setting and even the gesture set can be
+changed (see [Desktop app](#desktop-app)).
+
+Default bindings (all editable in the app):
 
 | Gesture | Description | Action |
 |---|---|---|
@@ -34,11 +40,20 @@ gesture_assistant/
 │   ├── train.py               # stratified split, training, tuning
 │   ├── evaluate.py            # metrics, per-class accuracy, confusion matrices
 │   ├── debouncer.py           # temporal sliding-window debouncer
-│   ├── desktop_actions.py     # PyAutoGUI action layer
+│   ├── pipeline.py            # frame -> MediaPipe -> features -> label
+│   ├── profile.py             # settings, macros and bindings (JSON profile)
+│   ├── triggers.py            # tap / repeat / hold / combo matching
+│   ├── macros.py              # macro step types and runner
+│   ├── assistant.py           # recognizer + debouncer + triggers + macros
+│   ├── custom_gestures.py     # sample recording and model retraining
+│   ├── camera.py, overlay.py  # camera opening, on-frame drawing
 │   ├── failure_analysis.py    # robustness under perturbations
-│   └── live_app.py            # real-time webcam application
-├── models/                # svm.pkl, rf.pkl, mlp.pt, metadata.json
+│   └── live_app.py            # OpenCV-window version of the assistant
+├── app/                   # PySide6 dashboard + menu bar app
+├── macos/                 # PyInstaller spec, launcher, icon renderer
+├── models/                # svm.pkl, rf.pkl, mlp.pt, metadata.json, base_landmarks.npz
 ├── reports/               # benchmark + failure analysis outputs
+├── scripts/               # jarvis launchers, build_app.sh
 └── tests/                 # pytest unit tests
 ```
 
@@ -118,6 +133,48 @@ python -m src.dataset_extractor --input data/custom_samples \
 
 Run the tests with `python -m pytest -q`.
 
+## Desktop app
+
+Run it from source with `python -m app` (add `--background` to start hidden in
+the menu bar), or build and install the standalone app:
+
+```bash
+scripts/build_app.sh            # builds dist/, installs to /Applications
+scripts/build_app.sh --no-install
+```
+
+The build needs the trained models in `models/` and takes a few minutes. The
+first launch asks for camera access. Shortcuts and window moves also need
+**Gesture Assistant** enabled under System Settings > Privacy & Security >
+Accessibility. Because the app is ad-hoc signed, macOS may ask again after
+each rebuild.
+
+The dashboard has five tabs:
+
+* **Live:** camera preview, recognized gesture, confidence, hold progress and
+  an activity log. Start/stop and dry run.
+* **Bindings:** connect a gesture to a macro. Triggers are a tap (optionally
+  repeating while held), a hold for N seconds, or a combo of two gestures
+  within a time window, each for any hand or only the left or right hand.
+  When a gesture also has a hold or starts a combo, its tap fires on release
+  so the two don't collide.
+* **Macros:** ordered steps: keyboard shortcut, key press, typed text, media
+  key, open app or URL, move/resize the front window, AppleScript, shell
+  command, notification, delay, or close the camera. Each macro can be test
+  run after a 3-second delay.
+* **Gestures:** record samples of a new gesture (or more samples of a
+  built-in one) from the camera, then retrain. Retraining combines the
+  bundled HaGRID landmarks with your samples and takes about a minute; the
+  original model can be restored at any time.
+* **Settings:** camera, model, confidence and timing, dry run, start on
+  launch, launch at login, permission status, and reset to defaults.
+
+Closing the window keeps the assistant running in the menu bar. User data
+lives in `~/Library/Application Support/GestureAssistant/` (`profile.json`,
+recorded samples, the retrained model); the log is
+`~/Library/Logs/GestureAssistant.log`. The `jarvis` command and
+`python -m src.live_app` read the same profile.
+
 ## Method
 
 ### Features (`feature_engineering.py`)
@@ -162,9 +219,14 @@ work for left and right hands and with the mirrored live feed.
 A gesture is confirmed when at least `CONSISTENCY_THRESHOLD = 5` of the last
 `WINDOW_SIZE = 7` frames agree. When it fires:
 
-* It must wait out `COOLDOWN_SECONDS = 1.0` since the previous trigger.
-* It won't fire again until the hand changes or leaves the frame.
-* The exception is volume up/down, which repeat once per cooldown while held.
+The confirmed gesture stream then goes to the trigger engine
+(`triggers.py`):
+
+* A binding won't fire again within `COOLDOWN_SECONDS = 1.0`.
+* A tap fires once per continuous run of the gesture, until the hand
+  changes or leaves the frame.
+* The exception is repeating taps (volume up/down by default), which fire
+  once per cooldown while held.
 
 ## Results
 
