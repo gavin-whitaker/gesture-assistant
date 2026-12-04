@@ -7,11 +7,14 @@ shares a single source of truth.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
+# Inside the PyInstaller bundle this resolves to the bundle's resource dir,
+# where models/ is packaged alongside src/.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
 RAW_HAGRID_DIR = DATA_DIR / "raw_hagrid"
@@ -26,8 +29,20 @@ SVM_PATH = MODELS_DIR / "svm.pkl"
 RF_PATH = MODELS_DIR / "rf.pkl"
 MLP_PATH = MODELS_DIR / "mlp.pt"
 METADATA_PATH = MODELS_DIR / "metadata.json"
+BASE_LANDMARKS_PATH = MODELS_DIR / "base_landmarks.npz"
 
 REPORTS_DIR = PROJECT_ROOT / "reports"
+
+# Per-user state (profile, recorded samples, retrained models, logs).
+APP_SUPPORT_DIR = Path(os.environ.get(
+    "GESTURE_ASSISTANT_HOME",
+    Path.home() / "Library" / "Application Support" / "GestureAssistant",
+))
+PROFILE_PATH = APP_SUPPORT_DIR / "profile.json"
+USER_SAMPLES_DIR = APP_SUPPORT_DIR / "samples"
+USER_MODELS_DIR = APP_SUPPORT_DIR / "models"
+USER_MLP_PATH = USER_MODELS_DIR / "custom_mlp.pt"
+LOG_PATH = Path.home() / "Library" / "Logs" / "GestureAssistant.log"
 
 # ---------------------------------------------------------------------------
 # Gesture classes
@@ -77,30 +92,7 @@ FEATURE_DIM = NUM_COORD_FEATURES + NUM_DISTANCE_FEATURES + NUM_ANGLE_FEATURES  #
 FEATURE_COLUMNS = [f"f{i}" for i in range(FEATURE_DIM)]
 RAW_COLUMNS = [f"r{i}" for i in range(NUM_COORD_FEATURES)]
 
-# ---------------------------------------------------------------------------
-# Actions
-# ---------------------------------------------------------------------------
-ACTION_MAP: dict[str, str] = {
-    "palm": "play_pause",
-    "fist": "mute",
-    "like": "volume_up",
-    "dislike": "volume_down",
-    "peace": "app_switch",
-    "ok": "quit",
-}
-ACTION_DESCRIPTIONS: dict[str, str] = {
-    "play_pause": "Toggle Play/Pause Media",
-    "mute": "Mute System Audio",
-    "volume_up": "Volume Up",
-    "volume_down": "Volume Down",
-    "app_switch": "Next Track / App Switch",
-    "custom_hotkey": "Custom Hotkey / Notification",
-    "quit": "Close the camera",
-}
-
-# Holding this gesture for EXIT_HOLD_SECONDS closes the live app.
-EXIT_GESTURE = "ok"
-EXIT_HOLD_SECONDS = 1.0
+# Gesture -> macro bindings live in the user profile (src/profile.py).
 
 # ---------------------------------------------------------------------------
 # Real-time / debouncing

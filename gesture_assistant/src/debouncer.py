@@ -84,25 +84,3 @@ class TemporalDebouncer:
         self.last_fired = stable
         self.last_fire_time = now
         return stable
-
-
-class HoldDetector:
-    """Tracks how long a target gesture has been continuously confirmed."""
-
-    def __init__(self, target: str = config.EXIT_GESTURE,
-                 hold_seconds: float = config.EXIT_HOLD_SECONDS):
-        self.target = target
-        self.hold_seconds = hold_seconds
-        self.start: Optional[float] = None
-
-    def update(self, stable_label: Optional[str], now: Optional[float] = None) -> float:
-        """Feed the debounced label; return hold progress in [0, 1]."""
-        now = time.monotonic() if now is None else now
-        if stable_label != self.target:
-            self.start = None
-            return 0.0
-        if self.start is None:
-            self.start = now
-        if self.hold_seconds <= 0:
-            return 1.0
-        return min(1.0, (now - self.start) / self.hold_seconds)

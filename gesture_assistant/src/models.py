@@ -7,7 +7,7 @@ where ``y`` holds integer class ids (see ``config.CLASS_TO_ID``).
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 import joblib
 import numpy as np
@@ -81,9 +81,15 @@ class TorchMLPClassifier:
                  weight_decay: float = config.MLP_WEIGHT_DECAY,
                  val_fraction: float = 0.1,
                  seed: int = config.SEED,
-                 verbose: bool = False):
+                 verbose: bool = False,
+                 class_names: Optional[list[str]] = None,
+                 on_epoch: Optional[Callable[[int, int, float], None]] = None):
         self.input_dim = input_dim
         self.num_classes = num_classes
+        if class_names is None and num_classes == config.NUM_CLASSES:
+            class_names = list(config.CLASSES)
+        self.class_names = class_names or [f"class_{i}" for i in range(num_classes)]
+        self.on_epoch = on_epoch
         self.epochs = epochs
         self.batch_size = batch_size
         self.lr = lr
@@ -147,6 +153,8 @@ class TorchMLPClassifier:
             if self.verbose and (epoch + 1) % 25 == 0:
                 print(f"  epoch {epoch + 1:>4}  loss={total_loss / len(X_train):.4f}  "
                       f"val_acc={val_acc:.4f}")
+            if self.on_epoch:
+                self.on_epoch(epoch + 1, self.epochs, val_acc)
 
         if best_state is not None:
             self.model.load_state_dict(best_state)
@@ -170,12 +178,14 @@ class TorchMLPClassifier:
             "std": self.std_,
             "input_dim": self.input_dim,
             "num_classes": self.num_classes,
+            "class_names": self.class_names,
         }, path)
 
     @classmethod
     def load(cls, path: Path) -> "TorchMLPClassifier":
         ckpt = torch.load(path, map_location="cpu", weights_only=False)
-        clf = cls(input_dim=ckpt["input_dim"], num_classes=ckpt["num_classes"])
+        clf = cls(input_dim=ckpt["input_dim"], num_classes=ckpt["num_classes"],
+                  class_names=ckpt.get("class_names"))
         clf.model.load_state_dict(ckpt["state_dict"])
         clf.mean_ = np.asarray(ckpt["mean"], dtype=np.float32)
         clf.std_ = np.asarray(ckpt["std"], dtype=np.float32)
@@ -183,8 +193,23 @@ class TorchMLPClassifier:
         return clf
 
 
+def resolve_model_name(name: str) -> str:
+    """Map 'auto' to the retrained custom model if one exists, else the MLP."""
+    if name == "auto":
+        return "custom" if config.USER_MLP_PATH.exists() else "mlp"
+    return name
+
+
+def model_class_names(model) -> list[str]:
+    """Class names in the order of the model's integer outputs."""
+    return list(getattr(model, "class_names", None) or config.CLASSES)
+
+
 def load_model(name: str):
     """Load a trained model (or the heuristic) by short name."""
+    name = resolve_model_name(name)
+    if name == "custom":
+        return TorchMLPClassifier.load(config.USER_MLP_PATH)
     if name == "heuristic":
         from src.baseline_heuristic import HeuristicClassifier
         return HeuristicClassifier()
@@ -198,3 +223,4 @@ def load_model(name: str):
 
 
 MODEL_NAMES = ["heuristic", "svm", "rf", "mlp"]
+APP_MODEL_CHOICES = ["auto", "custom"] + MODEL_NAMES

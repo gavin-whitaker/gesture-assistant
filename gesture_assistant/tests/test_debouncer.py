@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.debouncer import HoldDetector, TemporalDebouncer
+from src.debouncer import TemporalDebouncer
 
 
 def feed(deb, labels, start=0.0, dt=0.033):
@@ -73,22 +73,6 @@ def test_reset_clears_state():
     assert deb.stable_label is None
     fired, _ = feed(deb, ["ok"] * 2, start=0.5)
     assert len(fired) == 1
-
-
-def test_hold_detector_progress_and_reset():
-    hold = HoldDetector(target="ok", hold_seconds=1.0)
-    assert hold.update("ok", now=0.0) == 0.0
-    assert hold.update("ok", now=0.5) == pytest.approx(0.5)
-    assert hold.update(None, now=0.6) == 0.0  # released: timer resets
-    hold.update("ok", now=1.0)
-    assert hold.update("ok", now=1.9) < 1.0
-    assert hold.update("ok", now=2.0) == 1.0
-
-
-def test_hold_detector_ignores_other_gestures():
-    hold = HoldDetector(target="ok", hold_seconds=1.0)
-    for t in range(5):
-        assert hold.update("palm", now=float(t)) == 0.0
 
 
 def test_invalid_params():

@@ -5,7 +5,6 @@ import pytest
 
 from src import config
 from src.baseline_heuristic import HeuristicClassifier
-from src.desktop_actions import DesktopActions
 from src.feature_engineering import extract_features_from_points
 from src.models import TorchMLPClassifier, build_random_forest, build_svm
 
@@ -115,10 +114,17 @@ def test_mlp_architecture():
     assert layers[-1].out_features == config.NUM_CLASSES
 
 
-def test_desktop_actions_dry_run():
-    logs = []
-    actions = DesktopActions(dry_run=True, logger=logs.append)
-    for gesture in config.CLASSES:
-        assert actions.execute(gesture) == config.ACTION_DESCRIPTIONS[config.ACTION_MAP[gesture]]
-    assert actions.execute("unknown") is None
-    assert len(logs) == len(config.CLASSES)
+def test_mlp_class_names_roundtrip(synthetic_data, tmp_path):
+    X, y = synthetic_data
+    names = ["a", "b", "c", "d", "e", "f", "g"]
+    y7 = np.concatenate([y, np.full(10, 6)])
+    X7 = np.vstack([X, X[:10] + 0.5])
+    clf = TorchMLPClassifier(num_classes=7, class_names=names, epochs=5).fit(X7, y7)
+    clf.save(tmp_path / "m.pt")
+    loaded = TorchMLPClassifier.load(tmp_path / "m.pt")
+    assert loaded.class_names == names
+    assert loaded.predict_proba(X7[:2]).shape == (2, 7)
+
+
+def test_default_class_names_for_six_classes():
+    assert TorchMLPClassifier().class_names == config.CLASSES
