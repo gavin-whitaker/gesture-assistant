@@ -67,8 +67,8 @@ class Binding:
     repeat: bool = False
     enabled: bool = True
 
-    def describe(self) -> str:
-        hand = "" if self.hand == "any" else f"{self.hand} "
+    def describe(self, include_hand: bool = True) -> str:
+        hand = "" if self.hand == "any" or not include_hand else f"{self.hand} "
         if self.trigger == "hold":
             return f"hold {hand}{self.gesture} {self.seconds:g}s"
         if self.trigger == "combo":

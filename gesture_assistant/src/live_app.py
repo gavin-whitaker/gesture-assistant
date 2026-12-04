@@ -17,24 +17,11 @@ import time
 
 import cv2
 
-from src import config
 from src.assistant import AssistantCore
+from src.camera import open_camera
 from src.models import APP_MODEL_CHOICES
 from src.overlay import draw_overlay
 from src.profile import load_profile
-
-
-def open_camera(preferred: int, max_index: int = 3) -> cv2.VideoCapture:
-    """Open the preferred camera, falling back to any other working index."""
-    for index in [preferred] + [i for i in range(max_index) if i != preferred]:
-        cap = cv2.VideoCapture(index)
-        if cap.isOpened() and cap.read()[0]:
-            if index != preferred:
-                print(f"Camera {preferred} unavailable; using camera {index}.")
-            return cap
-        cap.release()
-    raise RuntimeError("Could not open any camera. On macOS, grant camera "
-                       "access to your terminal in System Settings.")
 
 
 def run(profile) -> None:
@@ -45,8 +32,9 @@ def run(profile) -> None:
         quit_requested = True
 
     core = AssistantCore(profile, logger=print, on_quit=request_quit)
-    cap = open_camera(profile.settings.camera)
-    cap.set(cv2.CAP_PROP_FPS, config.TARGET_FPS)
+    cap, index = open_camera(profile.settings.camera)
+    if index != profile.settings.camera:
+        print(f"Camera {profile.settings.camera} unavailable; using camera {index}.")
 
     fps, prev = 0.0, time.perf_counter()
     last_action, last_action_time = None, 0.0
