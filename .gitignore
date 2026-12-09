@@ -7,25 +7,25 @@ venv/
 *.egg-info/
 
 # Data and artifacts
-gesture_assistant/data/raw_hagrid/*
-!gesture_assistant/data/raw_hagrid/.gitkeep
-gesture_assistant/data/custom_samples/*
-!gesture_assistant/data/custom_samples/.gitkeep
-gesture_assistant/data/processed/*.csv
-gesture_assistant/data/processed/*.npy
-gesture_assistant/data/processed/*.json
-gesture_assistant/models/*.pkl
-gesture_assistant/models/*.pt
-gesture_assistant/models/*.json
-gesture_assistant/models/*.task
-gesture_assistant/reports/
-gesture_assistant/data/downloads/
+data/raw_hagrid/*
+!data/raw_hagrid/.gitkeep
+data/custom_samples/*
+!data/custom_samples/.gitkeep
+data/processed/*.csv
+data/processed/*.npy
+data/processed/*.json
+data/downloads/
+models/*.pkl
+models/*.pt
+models/*.json
+models/*.task
 *.npz
+reports/
 
 # App build output
-gesture_assistant/build/
-gesture_assistant/dist/
-gesture_assistant/macos/*.icns
+build/
+dist/
+macos/*.icns
 
 # OS / IDE
 .DS_Store

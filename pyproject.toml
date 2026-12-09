@@ -1,0 +1,11 @@
+[project]
+name = "gesture-assistant"
+version = "0.1.0"
+description = "Real-time hand-gesture recognition and desktop macro assistant powered by MediaPipe Hands and PySide6."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9,<3.13"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

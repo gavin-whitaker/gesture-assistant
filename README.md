@@ -1,4 +1,4 @@
-# Gesture-Controlled Desktop Assistant (CS 5680 Application Track)
+# Gesture Assistant
 
 Real-time static hand-gesture recognition that drives desktop actions.
 **MediaPipe Hands** extracts 21 3D landmarks. Engineered invariant features
@@ -25,7 +25,7 @@ Default bindings (all editable in the app):
 ## Project layout
 
 ```text
-gesture_assistant/
+gesture-assistant/
 ├── data/
 │   ├── raw_hagrid/        # <class>/*.jpg + annotations/<class>.json
 │   ├── custom_samples/    # optional webcam captures: <class>/*.jpg
@@ -39,6 +39,7 @@ gesture_assistant/
 │   ├── models.py              # SVM, RF, PyTorch MLP (+ loader)
 │   ├── train.py               # stratified split, training, tuning
 │   ├── evaluate.py            # metrics, per-class accuracy, confusion matrices
+│   ├── ablation.py            # feature, mirror, learning-curve & debounce ablations
 │   ├── debouncer.py           # temporal sliding-window debouncer
 │   ├── pipeline.py            # frame -> MediaPipe -> features -> label
 │   ├── profile.py             # settings, macros and bindings (JSON profile)
@@ -48,13 +49,17 @@ gesture_assistant/
 │   ├── custom_gestures.py     # sample recording and model retraining
 │   ├── camera.py, overlay.py  # camera opening, on-frame drawing
 │   ├── failure_analysis.py    # robustness under perturbations
+│   ├── presentation_figures.py # render summary plots to reports/presentation/
 │   └── live_app.py            # OpenCV-window version of the assistant
 ├── app/                   # PySide6 dashboard + menu bar app
 ├── macos/                 # PyInstaller spec, launcher, icon renderer
 ├── models/                # svm.pkl, rf.pkl, mlp.pt, metadata.json, base_landmarks.npz
 ├── reports/               # benchmark + failure analysis outputs
 ├── scripts/               # jarvis launchers, build_app.sh
-└── tests/                 # pytest unit tests
+├── tests/                 # pytest unit tests
+├── LICENSE
+├── pyproject.toml
+└── requirements.txt
 ```
 
 ## Setup
@@ -63,9 +68,10 @@ MediaPipe 0.10.14 (which provides the `mp.solutions.hands` API) requires
 Python 3.9–3.12. The project was developed with Python 3.11:
 
 ```bash
+git clone https://github.com/gavin-whitaker/gesture-assistant.git
+cd gesture-assistant
 conda create -n jarvis python=3.11 -y
 conda activate jarvis
-cd gesture_assistant
 pip install -r requirements.txt
 ```
 
@@ -79,7 +85,7 @@ access (so PyAutoGUI key events reach other apps).
 
 ## Pipeline
 
-Run all commands from `gesture_assistant/`:
+Run all commands from the repository root:
 
 ```bash
 # 1. Download the HaGRID 30k/384p sample (~860 MB) and keep the 6 classes
@@ -95,8 +101,9 @@ python -m src.train                        # add --tune for GridSearchCV
 # 4. Offline benchmark: metrics, per-class accuracy, confusion matrices
 python -m src.evaluate
 
-# 5. Robustness: low light, noise, motion blur, rotation
+# 5. Robustness & ablations: perturbations, feature blocks, mirror, debounce
 python -m src.failure_analysis --per-class 60
+python -m src.ablation
 
 # 6. Live webcam assistant (start with --dry-run to only log actions)
 python -m src.live_app --model mlp --dry-run
@@ -230,6 +237,20 @@ The confirmed gesture stream then goes to the trigger engine
 
 ## Results
 
+Offline benchmark on the held-out 20% stratified test split (`n = 1911` samples):
+
+| Model | Accuracy | Macro F1 | Latency (ms / sample) |
+|---|---:|---:|---:|
+| Heuristic | 96.49% | 0.9636 | 0.0160 |
+| SVM (RBF) | 99.06% | 0.9904 | 0.0973 |
+| Random Forest | 99.32% | 0.9931 | 0.0214 |
+| PyTorch MLP | 99.27% | 0.9925 | 0.0090 |
+
 `python -m src.evaluate` writes `reports/metrics_summary.md`,
 `per_class_accuracy.csv`, and `confusion_<model>.png`.
 `python -m src.failure_analysis` writes `reports/failure_analysis.{csv,md,png}`.
+`python -m src.ablation` writes `reports/ablation.md` and supporting CSVs.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
