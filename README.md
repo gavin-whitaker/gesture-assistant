@@ -64,7 +64,7 @@ gesture-assistant/
 
 ## Setup
 
-MediaPipe 0.10.14 (which provides the `mp.solutions.hands` API) requires
+MediaPipe 0.10.15 (which provides the `mp.solutions.hands` API) requires
 Python 3.9–3.12. The project was developed with Python 3.11:
 
 ```bash
